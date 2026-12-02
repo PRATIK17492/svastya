@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+# Svasthya is a personal wellness application. Individual wellness pages
+# require a session and should not be indexed by search engines.
+Disallow: /dashboard
+Disallow: /nutrition
+Disallow: /diet
+Disallow: /living
+Disallow: /seasonal
+Disallow: /activity
+Disallow: /reminders
+Disallow: /assistant
+Disallow: /profile
+Disallow: /onboarding

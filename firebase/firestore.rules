@@ -1,0 +1,58 @@
+rules_version = '2';
+
+// Svasthya Firestore security rules.
+//
+// Every wellness record belongs to exactly one Firebase user and carries a
+// `userId` field. The client only queries records where userId == its own uid.
+// The profile lives at users/{uid}. Guest mode never touches Firestore.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function ownsExisting() {
+      return signedIn() && request.auth.uid == resource.data.userId;
+    }
+
+    function ownsIncoming() {
+      return signedIn() && request.auth.uid == request.resource.data.userId;
+    }
+
+    // One profile document per authenticated user.
+    match /users/{uid} {
+      allow get, list: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid;
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Per-user wellness collections created by the client repository.
+    match /{collection}/{recordId} {
+      function allowedCollection() {
+        return collection in [
+          'mealRecords',
+          'mealPlans',
+          'activityRecords',
+          'hydrationRecords',
+          'sleepRecords',
+          'reminders',
+          'reminderHistory',
+          'dailyPractices',
+          'chatHistory'
+        ];
+      }
+
+      allow get, list, delete: if allowedCollection() && ownsExisting();
+      allow create: if allowedCollection() && ownsIncoming();
+      allow update: if allowedCollection() && ownsExisting() && ownsIncoming();
+    }
+
+    // Everything else is denied by default.
+  }
+}
